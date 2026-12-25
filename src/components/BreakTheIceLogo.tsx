@@ -8,7 +8,7 @@ export function BreakTheIceLogo({ compact = false }: BreakTheIceLogoProps) {
   const icicleGradId = useId();
 
   return (
-    <div className={`bti-logo-wrap ${compact ? 'is-compact' : ''}`} aria-label="Break The Ice">
+    <div className={`bti-logo-wrap ${compact ? 'is-compact' : ''}`} aria-label="Peek Through The Frost">
       <div className="bti-plaque">
         <svg
           className="bti-snow-cap-svg"
@@ -31,8 +31,8 @@ export function BreakTheIceLogo({ compact = false }: BreakTheIceLogoProps) {
         </svg>
 
         <span className="bti-wordmark">
-          <span className="bti-word-white">BREAK THE </span>
-          <span className="bti-word-ice">ICE</span>
+          <span className="bti-word-white">WIPE THE </span>
+          <span className="bti-word-ice">FROST</span>
         </span>
 
         <svg

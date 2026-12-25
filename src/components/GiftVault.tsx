@@ -1,7 +1,6 @@
 import { ArrowRight, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
 import { GIFTS, type GiftSpec } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
-import { IceCubePresent } from './IceCubePresent';
 
 interface GiftVaultProps {
   openedIds: string[];
@@ -21,15 +20,15 @@ export function GiftVault({
   const pct = Math.round((openedCount / GIFTS.length) * 100);
 
   return (
-    <section className="vault-shell" aria-label="Frozen Christmas gifts">
+    <section className="vault-shell" aria-label="Frosted Christmas house windows">
       <header className="vault-header">
         <h1 className="vault-title">Merry Christmas, Caroline &amp; Ronan!</h1>
-        <p className="vault-subline">Tap a frozen gift to smash the ice and reveal it!</p>
+        <p className="vault-subline">Pick a frosted window and wipe the snow away to see what&apos;s by the tree!</p>
       </header>
 
       {allOpened && (
         <div className="finale-banner frost-panel">
-          <span className="finale-banner-title">🎉 Both Gifts Revealed!</span>
+          <span className="finale-banner-title">🎄 Both Gifts Revealed!</span>
           <button
             type="button"
             className="btn-3d btn-3d-gold"
@@ -59,14 +58,14 @@ export function GiftVault({
               }}
             >
               <div className="slot-top-meta">
-                <span className="slot-code">{gift.label}</span>
+                <span className="slot-code">Window #{gift.order} · {gift.label}</span>
                 {isOpened ? (
                   <span className="slot-status-badge is-done">
                     <CheckCircle2 size={13} />
-                    Opened
+                    Revealed
                   </span>
                 ) : (
-                  <span className="slot-status-badge">❄️ Frozen</span>
+                  <span className="slot-status-badge">❄️ Frosted Over</span>
                 )}
               </div>
 
@@ -84,11 +83,29 @@ export function GiftVault({
                 </div>
               ) : (
                 <div className="slot-wrapped-preview">
-                  <div className="vault-ice-pedestal">
-                    <IceCubePresent theme={gift.wrapTheme} size="md" frozen />
+                  {/* Cozy Frosted House Window Preview */}
+                  <div className={`vault-window-preview theme-${gift.wrapTheme}`} aria-hidden="true">
+                    <div className="vw-lights-bar">
+                      <span className="vw-bulb b1" />
+                      <span className="vw-bulb b2" />
+                      <span className="vw-bulb b3" />
+                      <span className="vw-bulb b4" />
+                      <span className="vw-bulb b5" />
+                    </div>
+                    <div className="vw-glass-box">
+                      <div className="vw-warm-glow" />
+                      <div className="vw-tree-silhouette">🎄</div>
+                      <div className="vw-gift-silhouette">🎁</div>
+                      <div className="vw-frost-overlay" />
+                      <span className="vw-mullion-v" />
+                      <span className="vw-mullion-h" />
+                      <span className="vw-snow-drift" />
+                    </div>
+                    <div className="vw-sill" />
                   </div>
+
                   <div className="slot-cta-pill">
-                    <span>Smash Ice &amp; Reveal</span>
+                    <span>Wipe Away Snow</span>
                     <ArrowRight size={15} />
                   </div>
                 </div>
@@ -98,13 +115,13 @@ export function GiftVault({
         })}
       </div>
 
-      <div className="ice-meter-footer" aria-label={`Unwrapping progress ${pct}%`}>
+      <div className="ice-meter-footer" aria-label={`Progress ${pct}%`}>
         <div className="ice-meter-track">
           <div className="ice-meter-fill" style={{ width: `${Math.max(8, pct)}%` }} />
         </div>
         <div className="ice-meter-pill-row">
           <span className="ice-meter-badge">
-            <strong>{openedCount} / {GIFTS.length}</strong> Gifts Opened
+            <strong>{openedCount} / {GIFTS.length}</strong> Windows Cleared
           </span>
           {openedCount > 0 && (
             <button
@@ -116,7 +133,7 @@ export function GiftVault({
               }}
             >
               <RotateCcw size={14} />
-              <span>Play Again</span>
+              <span>Re-Frost Windows</span>
             </button>
           )}
         </div>

@@ -175,6 +175,34 @@ class HolidayAudioEngine {
     }
   }
 
+  public playFrostWipe(): void {
+    if (!this.canPlay('frostWipe', 85) || !this.ctx || !this.sfxBus || !this.noiseBuffer) return;
+    const t = this.ctx.currentTime;
+
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = this.noiseBuffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 1.4;
+    filter.frequency.setValueAtTime(1800, t);
+    filter.frequency.exponentialRampToValueAtTime(2800, t + 0.075);
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, t);
+    gain.gain.linearRampToValueAtTime(0.09, t + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.075);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.sfxBus);
+
+    const maxOffset = Math.max(0, this.noiseBuffer.duration - 0.12);
+    const offset = maxOffset > 0 ? Math.random() * maxOffset : 0;
+    noise.start(t, offset);
+    noise.stop(t + 0.085);
+  }
+
   public playTearNotch(notchIndex: number): void {
     if (!this.canPlay(`tear_${notchIndex}`, 45) || !this.ctx || !this.sfxBus || !this.noiseBuffer) return;
     const t = this.ctx.currentTime;

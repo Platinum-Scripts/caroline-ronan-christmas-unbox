@@ -1,7 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { holidayAudio } from '../audio/holidayAudio';
 import { BreakTheIceLogo } from './BreakTheIceLogo';
-import { IceCubePresent } from './IceCubePresent';
 
 interface WelcomeScreenProps {
   onEnter: () => void;
@@ -16,7 +15,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
 
   return (
     <section className="welcome-shell" aria-label="Merry Christmas Caroline and Ronan">
-      {/* Couple Christmas Tree Portrait + Frozen Ice Gift */}
+      {/* Couple Christmas Tree Portrait + Cozy Frosted Window Preview */}
       <div className="welcome-visual-stage">
         <div className="couple-snowglobe-frame">
           <img
@@ -27,15 +26,29 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           <span className="globe-glint" aria-hidden="true" />
         </div>
 
-        <div className="welcome-cube-stage" aria-hidden="true">
-          <IceCubePresent theme="crimson" size="sm" frozen />
+        {/* Mini Frosted Cozy Cabin Window Icon */}
+        <div className="welcome-mini-window" aria-hidden="true">
+          <div className="mini-win-garland">
+            <span className="mini-light l1" />
+            <span className="mini-light l2" />
+            <span className="mini-light l3" />
+            <span className="mini-light l4" />
+          </div>
+          <div className="mini-win-glass">
+            <span className="mini-win-glow" />
+            <span className="mini-win-tree">🎄</span>
+            <span className="mini-win-frost" />
+            <span className="mini-win-bar-v" />
+            <span className="mini-win-bar-h" />
+          </div>
+          <div className="mini-win-sill" />
         </div>
       </div>
 
-      {/* Snow-Capped 3D Movie Title Plaque */}
+      {/* Snow-Capped Holiday Title Plaque */}
       <BreakTheIceLogo />
 
-      {/* Clean, Joyful Welcome Reveal Card */}
+      {/* Clean, Direct Welcome Card */}
       <div className="welcome-card frost-panel">
         <h1 className="welcome-headline">
           Merry Christmas,
@@ -43,7 +56,9 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           <span className="welcome-names-gold">Caroline &amp; Ronan!</span>
         </h1>
         <p className="welcome-from-line">
-          Love, <strong>Michael &amp; Mackenzie</strong> 🎄❄️
+          Wipe the snow off the window to peek at your gifts by the tree!
+          <br />
+          <strong>Love, Michael &amp; Mackenzie 🎄❄️</strong>
         </p>
 
         <button
@@ -52,7 +67,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           onClick={handleStart}
         >
           <span className="btn-gleam" aria-hidden="true" />
-          <span>Open Your Gifts!</span>
+          <span>Peek in the Windows!</span>
           <ArrowRight size={20} />
         </button>
       </div>
