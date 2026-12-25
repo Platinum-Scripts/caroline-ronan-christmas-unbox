@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { GIFTS, getGreetingForName, type GiftSpec } from './data/gifts';
 import { holidayAudio } from './audio/holidayAudio';
@@ -16,37 +16,29 @@ type ViewState =
   | { kind: 'unwrap'; giftId: GiftSpec['id'] }
   | { kind: 'finale' };
 
-const STORAGE_NAME_KEY = 'xmas_bti_name_v2';
-const STORAGE_OPENED_KEY = 'xmas_bti_opened_v2';
-
-function readStoredName(): string {
-  try {
-    return window.localStorage.getItem(STORAGE_NAME_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-function readStoredOpened(): string[] {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_OPENED_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function App() {
-  const [recipientName, setRecipientName] = useState<string>(() => readStoredName());
-  const [openedIds, setOpenedIds] = useState<string[]>(() => readStoredOpened());
-  const [view, setView] = useState<ViewState>(() => (readStoredName() ? { kind: 'vault' } : { kind: 'welcome' }));
+  // Always start fresh on every page load so gifts are hidden & never spoiled!
+  const [recipientName, setRecipientName] = useState<string>('');
+  const [openedIds, setOpenedIds] = useState<string[]>([]);
+  const [view, setView] = useState<ViewState>({ kind: 'welcome' });
   const [muted, setMuted] = useState<boolean>(() => holidayAudio.isMuted());
   const [stageEnergy, setStageEnergy] = useState<number>(0);
 
   const fireworksRef = useRef<FireworksHandle | null>(null);
   const greeting = useMemo(() => getGreetingForName(recipientName), [recipientName]);
+
+  // Preload all gift & couple photos on boot so reveals appear with 0ms flash
+  useEffect(() => {
+    ['/images/caroline-ronan.jpg', ...GIFTS.map((g) => g.imagePath)].forEach((src) => {
+      const img = new Image();
+      img.src = src;
+    });
+  }, []);
+
+  // Always reset scroll to top when switching screens on mobile
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0 });
+  }, [view]);
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -60,35 +52,16 @@ export default function App() {
 
   const handleEnter = (name: string) => {
     setRecipientName(name);
-    try {
-      window.localStorage.setItem(STORAGE_NAME_KEY, name);
-    } catch {
-      // ignore
-    }
     setView({ kind: 'vault' });
     fireworksRef.current?.burst({ kind: 'ice' });
   };
 
   const handleMarkOpened = useCallback((giftId: string) => {
-    setOpenedIds((prev) => {
-      if (prev.includes(giftId)) return prev;
-      const next = [...prev, giftId];
-      try {
-        window.localStorage.setItem(STORAGE_OPENED_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    setOpenedIds((prev) => (prev.includes(giftId) ? prev : [...prev, giftId]));
   }, []);
 
   const handleResetAll = () => {
     setOpenedIds([]);
-    try {
-      window.localStorage.removeItem(STORAGE_OPENED_KEY);
-    } catch {
-      // ignore
-    }
     setView({ kind: 'vault' });
   };
 
@@ -116,32 +89,12 @@ export default function App() {
 
   return (
     <div className="app-stage">
-      {/* Full-bleed Painted North Pole Mountains & Aurora Wonderland */}
       <NorthPoleScene />
-      {/* Swirling Snowfall & Glacier Sparkle Canvas */}
       <SnowCanvas energy={stageEnergy} />
-      {/* Flying Ice Shards, Fireworks & Confetti Canvas */}
       <FireworksCanvas ref={fireworksRef} />
 
-      {/* Top Floating Brand + Audio Bar */}
-      <header className="top-chrome">
-        <button
-          type="button"
-          className="brand-mark"
-          onClick={() => {
-            holidayAudio.playUiTap();
-            setView(recipientName ? { kind: 'vault' } : { kind: 'welcome' });
-          }}
-        >
-          <span className="brand-tree" aria-hidden="true">
-            ❄️
-          </span>
-          <span className="brand-text">
-            <strong>Break The Ice</strong>
-            <small>Michael &amp; Mackenzie → Caroline &amp; Ronan</small>
-          </span>
-        </button>
-
+      {/* Minimal Floating Sound Control */}
+      <div className="floating-audio-bar">
         <button
           type="button"
           className="audio-toggle-btn"
@@ -152,7 +105,7 @@ export default function App() {
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
           <span className="audio-toggle-label">{muted ? 'Muted' : 'Sound'}</span>
         </button>
-      </header>
+      </div>
 
       <main className="main-stage-container">
         {view.kind === 'welcome' && (
@@ -179,7 +132,7 @@ export default function App() {
             greeting={greeting}
             alreadyOpened={openedIds.includes(activeGift.id)}
             hasAnotherUnopened={Boolean(nextUnopenedGift)}
-            nextGiftLabel={nextUnopenedGift ? nextUnopenedGift.boxTagline : 'Christmas Card'}
+            nextGiftLabel={nextUnopenedGift ? nextUnopenedGift.label : 'Christmas Card'}
             fireworksRef={fireworksRef}
             onEnergyChange={setStageEnergy}
             onMarkOpened={handleMarkOpened}

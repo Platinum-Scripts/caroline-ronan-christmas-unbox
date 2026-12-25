@@ -3,6 +3,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import {
@@ -19,7 +20,7 @@ import { holidayAudio } from '../audio/holidayAudio';
 import type { FireworksHandle } from './FireworksCanvas';
 import { IceCubePresent } from './IceCubePresent';
 
-type Phase = 'hitting' | 'ripping' | 'erupting' | 'flipping' | 'revealed';
+type Phase = 'hitting' | 'ripping' | 'erupting' | 'revealed';
 
 interface UnwrapStageProps {
   gift: GiftSpec;
@@ -34,7 +35,7 @@ interface UnwrapStageProps {
   onGoNext: () => void;
 }
 
-const NOTCHES = [0.15, 0.38, 0.56];
+const NOTCHES = [0.18, 0.42, 0.62];
 
 export function UnwrapStage({
   gift,
@@ -51,11 +52,11 @@ export function UnwrapStage({
   const [phase, setPhase] = useState<Phase>(alreadyOpened ? 'revealed' : 'hitting');
   const [hits, setHits] = useState(0);
   const [hitDir, setHitDir] = useState(1);
-  const [hitPulseKey, setHitPulseKey] = useState(0);
+  const [isBumping, setIsBumping] = useState(false);
   const [cometKey, setCometKey] = useState(0);
-  const [reactionText, setReactionText] = useState(gift.boxClue);
+  const [reactionText, setReactionText] = useState('Tap the ice to smash it!');
   const [ripProgress, setRipProgress] = useState(0);
-  const [floatingPop, setFloatingPop] = useState<{ id: number; text: string; x: number; y: number } | null>(null);
+  const [floatingPop, setFloatingPop] = useState<{ id: number; text: string } | null>(null);
   const [stageShake, setStageShake] = useState(false);
 
   const boxRef = useRef<HTMLDivElement | null>(null);
@@ -64,10 +65,12 @@ export function UnwrapStage({
   const strip2Ref = useRef<HTMLDivElement | null>(null);
   const seamGlowRef = useRef<HTMLDivElement | null>(null);
   const ripTrackRef = useRef<HTMLDivElement | null>(null);
+  const shatteredRef = useRef(false);
+  const timersRef = useRef<number[]>([]);
+
   const dragStateRef = useRef({
     active: false,
     pointerId: -1,
-    startX: 0,
     lastX: 0,
     lastTime: 0,
     velocity: 0,
@@ -76,17 +79,33 @@ export function UnwrapStage({
     committed: false,
   });
 
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(() => {
+      timersRef.current = timersRef.current.filter((t) => t !== id);
+      fn();
+    }, ms);
+    timersRef.current.push(id);
+  }, []);
+
+  const clearAllTimers = useCallback(() => {
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+  }, []);
+
   useEffect(() => {
+    clearAllTimers();
+    shatteredRef.current = alreadyOpened;
     setPhase(alreadyOpened ? 'revealed' : 'hitting');
     setHits(0);
+    setIsBumping(false);
     setCometKey(0);
     setRipProgress(0);
-    setReactionText(gift.boxClue);
+    setReactionText('Tap the ice to smash it!');
     setFloatingPop(null);
+    setStageShake(false);
     dragStateRef.current = {
       active: false,
       pointerId: -1,
-      startX: 0,
       lastX: 0,
       lastTime: 0,
       velocity: 0,
@@ -95,27 +114,31 @@ export function UnwrapStage({
       committed: false,
     };
     onEnergyChange(0);
-  }, [gift.id, alreadyOpened, gift.boxClue, onEnergyChange]);
+    return clearAllTimers;
+  }, [gift.id, alreadyOpened, onEnergyChange, clearAllTimers]);
 
   useEffect(() => {
-    return () => onEnergyChange(0);
-  }, [onEnergyChange]);
+    return () => {
+      clearAllTimers();
+      onEnergyChange(0);
+    };
+  }, [clearAllTimers, onEnergyChange]);
 
   const applyStripVisuals = useCallback((prog: number) => {
     const strips = [strip0Ref.current, strip1Ref.current, strip2Ref.current];
     strips.forEach((el, idx) => {
       if (!el) return;
-      const colCut = Math.max(0, Math.min(1, (prog - idx * 0.22) / 0.42));
+      const colCut = Math.max(0, Math.min(1, (prog - idx * 0.2) / 0.44));
       const liftY = -colCut * (28 + idx * 8);
       const liftX = colCut * (idx === 0 ? -12 : idx === 2 ? 14 : 4);
-      const rot = colCut * (idx === 0 ? -14 : idx === 1 ? -8 : 12);
+      const rot = colCut * (idx === 0 ? -12 : idx === 1 ? -6 : 12);
       el.style.transform = `translate3d(${liftX}px, ${liftY}px, 0) rotate(${rot}deg)`;
     });
     if (boxRef.current) {
-      boxRef.current.style.transform = `rotate(${-prog * 3.5}deg) scale(${1 + prog * 0.03})`;
+      boxRef.current.style.transform = prog > 0 ? `rotate(${-prog * 3}deg) scale(${1 + prog * 0.03})` : '';
     }
     if (seamGlowRef.current) {
-      seamGlowRef.current.style.opacity = String(Math.min(1, prog * 1.45));
+      seamGlowRef.current.style.opacity = String(Math.min(1, 0.35 + prog * 1.2));
     }
   }, []);
 
@@ -125,6 +148,9 @@ export function UnwrapStage({
     dragStateRef.current.active = false;
     setRipProgress(1);
     onEnergyChange(1);
+    if (boxRef.current) {
+      boxRef.current.style.transform = '';
+    }
     setPhase('erupting');
     holidayAudio.playBigRip();
 
@@ -134,7 +160,7 @@ export function UnwrapStage({
 
     const rect = boxRef.current?.getBoundingClientRect();
     const cx = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
-    const cy = rect ? rect.top + rect.height * 0.35 : window.innerHeight * 0.45;
+    const cy = rect ? rect.top + rect.height * 0.4 : window.innerHeight * 0.45;
     fireworksRef.current?.burst({ kind: 'rip', x: cx, y: cy });
 
     const strips = [strip0Ref.current, strip1Ref.current, strip2Ref.current];
@@ -144,53 +170,60 @@ export function UnwrapStage({
         [
           { transform: el.style.transform || 'translate3d(0,0,0)', opacity: 1 },
           {
-            transform: `translate3d(${(idx - 1) * 95}px, -195px, 0) rotate(${(idx - 1) * 44}deg) scale(0.85)`,
+            transform: `translate3d(${(idx - 1) * 90}px, -185px, 0) rotate(${(idx - 1) * 38}deg) scale(0.85)`,
             opacity: 0,
           },
         ],
         {
-          duration: 500,
-          delay: idx * 65,
+          duration: 480,
+          delay: idx * 55,
           easing: 'cubic-bezier(0.16, 0.9, 0.24, 1)',
           fill: 'forwards',
         },
       );
     });
 
-    window.setTimeout(() => {
-      setPhase('flipping');
-      holidayAudio.playCardFlip();
-    }, 560);
-
-    window.setTimeout(() => {
+    // Clean, Safari-safe 2D burst straight into the unobstructed gift reveal (zero 3D flip glitches!)
+    schedule(() => {
       setPhase('revealed');
       onMarkOpened(gift.id);
-      onEnergyChange(0.35);
+      onEnergyChange(0.28);
       holidayAudio.playGrandReveal();
       fireworksRef.current?.burst({
         kind: 'reveal',
         x: window.innerWidth * 0.5,
         y: window.innerHeight * 0.42,
       });
-    }, 1480);
-  }, [fireworksRef, gift.id, onEnergyChange, onMarkOpened]);
+    }, 640);
+  }, [fireworksRef, gift.id, onEnergyChange, onMarkOpened, schedule]);
 
   const handleIceSmash = useCallback(
     (clientX?: number, clientY?: number) => {
-      if (phase !== 'hitting') return;
+      if (phase !== 'hitting' || shatteredRef.current) return;
       holidayAudio.unlock();
 
-      const nextHits = hits + 1;
+      const nextHits = Math.min(gift.hitsRequired, hits + 1);
       const isFinalShatter = nextHits >= gift.hitsRequired;
+      if (isFinalShatter) {
+        shatteredRef.current = true;
+      }
+
       setHits(nextHits);
       setHitDir((d) => -d);
-      setHitPulseKey((k) => k + 1);
       setCometKey((k) => k + 1);
+
+      // Re-trigger squash-and-stretch bump without unmounting IceCubePresent
+      setIsBumping(false);
+      window.requestAnimationFrame(() => {
+        setIsBumping(true);
+      });
+      schedule(() => setIsBumping(false), 260);
+
       setStageShake(true);
-      window.setTimeout(() => setStageShake(false), isFinalShatter ? 260 : 180);
+      schedule(() => setStageShake(false), isFinalShatter ? 240 : 160);
 
       const reaction =
-        gift.hitReactions[Math.min(gift.hitReactions.length - 1, nextHits - 1)] ?? 'CRACK!';
+        gift.hitReactions[Math.min(gift.hitReactions.length - 1, nextHits - 1)] ?? 'CRACK! ❄️';
       setReactionText(reaction);
 
       holidayAudio.playIceHit(nextHits, gift.hitsRequired);
@@ -204,23 +237,22 @@ export function UnwrapStage({
 
       fireworksRef.current?.burst({ kind: isFinalShatter ? 'shatter' : 'ice', x: bx, y: by });
 
-      const impactWords = ['CRACK! ❄️', 'SMASH! 🧊', 'SNAP! 💎', 'BOOM! ☄️', 'SHATTER! ✨'];
+      const impactWords = ['CRACK! ❄️', 'SMASH! 🧊', 'SNAP! 💎', 'BOOM! ☄️', 'SHATTER! 💥'];
       setFloatingPop({
         id: Date.now() + nextHits,
         text: impactWords[(nextHits - 1) % impactWords.length],
-        x: bx - (rect?.left ?? 0),
-        y: by - (rect?.top ?? 0),
       });
 
       onEnergyChange(Math.min(0.9, (nextHits / gift.hitsRequired) * 0.85));
 
       if (isFinalShatter) {
-        window.setTimeout(() => {
+        schedule(() => {
+          setReactionText('Ice shattered! Rip open the gift!');
           setPhase('ripping');
-        }, 420);
+        }, 400);
       }
     },
-    [fireworksRef, gift.hitReactions, gift.hitsRequired, hits, onEnergyChange, phase],
+    [fireworksRef, gift.hitReactions, gift.hitsRequired, hits, onEnergyChange, phase, schedule],
   );
 
   useEffect(() => {
@@ -240,27 +272,34 @@ export function UnwrapStage({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [phase, handleIceSmash, commitRip]);
 
+  const computeTrackProgress = (clientX: number): number => {
+    const rect = ripTrackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 60) return 0;
+    const usable = rect.width - 56;
+    return Math.max(0, Math.min(1, (clientX - rect.left - 28) / usable));
+  };
+
   const handleRipPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (phase !== 'ripping' || dragStateRef.current.committed) return;
     holidayAudio.unlock();
     e.currentTarget.setPointerCapture(e.pointerId);
     const now = performance.now();
+    const prog = computeTrackProgress(e.clientX);
     dragStateRef.current.active = true;
     dragStateRef.current.pointerId = e.pointerId;
-    dragStateRef.current.startX = e.clientX;
     dragStateRef.current.lastX = e.clientX;
     dragStateRef.current.lastTime = now;
     dragStateRef.current.velocity = 0;
+    dragStateRef.current.progress = prog;
+    applyStripVisuals(prog);
+    setRipProgress(prog);
   };
 
   const handleRipPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const st = dragStateRef.current;
     if (!st.active || st.committed || phase !== 'ripping') return;
 
-    const trackWidth = Math.max(180, ripTrackRef.current?.clientWidth ?? 260);
-    const dx = Math.max(0, e.clientX - st.startX);
-    const prog = Math.max(0, Math.min(1, dx / (trackWidth * 0.78)));
-
+    const prog = computeTrackProgress(e.clientX);
     const now = performance.now();
     const dt = Math.max(1, now - st.lastTime);
     st.velocity = ((e.clientX - st.lastX) / dt) * 1000;
@@ -270,7 +309,7 @@ export function UnwrapStage({
 
     applyStripVisuals(prog);
     setRipProgress(prog);
-    onEnergyChange(0.7 + prog * 0.3);
+    onEnergyChange(0.65 + prog * 0.35);
 
     NOTCHES.forEach((threshold, idx) => {
       if (prog >= threshold && !st.notchesFired[idx]) {
@@ -282,7 +321,7 @@ export function UnwrapStage({
       }
     });
 
-    if (prog >= 0.62) {
+    if (prog >= 0.72) {
       commitRip();
     }
   };
@@ -292,7 +331,7 @@ export function UnwrapStage({
     if (!st.active || st.committed) return;
     st.active = false;
 
-    if (st.progress >= 0.52 || (st.velocity >= 340 && st.progress >= 0.28)) {
+    if (st.progress >= 0.56 || (st.velocity >= 320 && st.progress >= 0.32)) {
       commitRip();
       return;
     }
@@ -304,30 +343,39 @@ export function UnwrapStage({
     applyStripVisuals(0);
   };
 
-  const iceRemainingPct = Math.max(0, Math.round(((gift.hitsRequired - hits) / gift.hitsRequired) * 100));
+  const handleRipSliderKey = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      commitRip();
+    }
+  };
+
+  const remaining = Math.max(0, gift.hitsRequired - hits);
+  const iceRemainingPct = Math.round((remaining / gift.hitsRequired) * 100);
 
   return (
     <section
       className={`unwrap-shell ${stageShake ? 'is-shaking' : ''}`}
-      aria-label={`Unwrapping ${gift.boxTagline}`}
+      aria-label={`Unwrapping ${gift.label}`}
     >
       <div className="unwrap-top-bar">
         <button
           type="button"
           className="back-pill"
           onClick={() => {
+            clearAllTimers();
             holidayAudio.playUiTap();
             onBackToTree();
           }}
         >
           <ArrowLeft size={16} />
-          <span>Ice Valley</span>
+          <span>Back</span>
         </button>
 
-        <span className="stage-box-code">{gift.boxCode}</span>
+        <span className="stage-box-code">{gift.label}</span>
       </div>
 
-      {/* PHASE 1: BREAK THE ICE (SNOWBALL SMASHES) */}
+      {/* PHASE 1: BREAK THE ICE */}
       {phase === 'hitting' && (
         <div className="box-stage">
           <div className="reaction-banner" key={reactionText}>
@@ -335,48 +383,33 @@ export function UnwrapStage({
           </div>
 
           <div className="present-arena">
-            {/* Streaking Magical Snowball Comet flying into the ice block on every hit! */}
             {cometKey > 0 && (
               <div key={cometKey} className="snowball-comet-fx" aria-hidden="true">
                 <span className="comet-core" />
               </div>
             )}
 
+            {/* Impact popup sits OUTSIDE the tilted/bumping target so it never tilts awkwardly */}
+            {floatingPop && (
+              <span key={floatingPop.id} className="floating-impact-word" aria-hidden="true">
+                {floatingPop.text}
+              </span>
+            )}
+
             <div
               ref={boxRef}
-              key={hitPulseKey}
-              className={`ice-hit-target ${hits > 0 ? 'has-impact' : ''}`}
+              className={`ice-hit-target ${isBumping ? 'is-bumping' : ''}`}
               style={{ ['--hit-dir' as string]: String(hitDir) }}
               role="button"
               tabIndex={0}
-              aria-label={`Throw snowball at ice block (${hits} of ${gift.hitsRequired} hits)`}
+              aria-label={`Smash ice block (${hits} of ${gift.hitsRequired})`}
               onClick={(e) => handleIceSmash(e.clientX, e.clientY)}
             >
-              {floatingPop && (
-                <span
-                  key={floatingPop.id}
-                  className="floating-impact-word"
-                  style={{
-                    left: `${Math.max(36, Math.min(240, floatingPop.x))}px`,
-                    top: `${Math.max(12, Math.min(180, floatingPop.y - 20))}px`,
-                  }}
-                >
-                  {floatingPop.text}
-                </span>
-              )}
-
-              <IceCubePresent
-                theme={gift.wrapTheme}
-                cracks={hits}
-                size="lg"
-                tagName={greeting.displayName.split(' ')[0]}
-                frozen
-              />
+              <IceCubePresent theme={gift.wrapTheme} cracks={hits} size="lg" frozen />
             </div>
           </div>
 
           <div className="hit-controls">
-            {/* Reference-style Glowing Cyan Ice Integrity Meter */}
             <div className="ice-meter-block">
               <div className="ice-meter-track">
                 <div
@@ -385,41 +418,40 @@ export function UnwrapStage({
                 />
               </div>
               <span className="ice-meter-badge">
-                Ice Block Strength: <strong>{iceRemainingPct}%</strong>
+                Ice: <strong>{iceRemainingPct}%</strong>
               </span>
             </div>
 
             <button
               type="button"
               className="btn-3d btn-3d-ice whack-btn"
+              disabled={remaining === 0}
               onClick={() => handleIceSmash()}
             >
               <span className="btn-gleam" aria-hidden="true" />
               <Snowflake size={20} />
               <span>
                 {hits === 0
-                  ? 'Throw a Snowball! Break the Ice!'
-                  : `${gift.hitsRequired - hits} More ${gift.hitsRequired - hits === 1 ? 'Smash' : 'Smashes'} to Shatter!`}
+                  ? 'Smash the Ice!'
+                  : remaining > 0
+                    ? `${remaining} More ${remaining === 1 ? 'Smash' : 'Smashes'}!`
+                    : 'Shattering Ice...'}
               </span>
             </button>
-
-            <p className="control-micro-hint">
-              Tap the ice block, press the button, or mash <kbd>Space</kbd>
-            </p>
           </div>
         </div>
       )}
 
-      {/* PHASE 2 & 3: FREED PRESENT — PACKHUB 3-STRIP RIP-OPEN FINISHER */}
+      {/* PHASE 2 & 3: FREED PRESENT — SLIDE TO RIP */}
       {(phase === 'ripping' || phase === 'erupting') && (
         <div className="box-stage">
-          <div className="reaction-banner is-gold" key={reactionText}>
-            <span>{reactionText}</span>
+          <div className="reaction-banner is-gold">
+            <span>{phase === 'erupting' ? '✨ Opening...' : 'Ice shattered! Rip open the gift!'}</span>
           </div>
 
           <div className="present-arena">
             <div
-              className={`present-halo theme-${gift.wrapTheme}`}
+              className="present-halo"
               style={{
                 opacity: 0.72 + ripProgress * 0.28,
                 transform: `scale(${1 + ripProgress * 0.2})`,
@@ -434,10 +466,16 @@ export function UnwrapStage({
               </>
             )}
 
-            <div
-              ref={boxRef}
-              className={`present-box theme-${gift.wrapTheme} phase-${phase}`}
-            >
+            <div ref={boxRef} className={`present-box theme-${gift.wrapTheme} phase-${phase}`}>
+              {/* Keep the golden bow on top of the freed present! */}
+              <div className={`freed-bow ${phase === 'erupting' ? 'is-flung' : ''}`} aria-hidden="true">
+                <span className="mp-loop mp-loop-l" />
+                <span className="mp-loop mp-loop-r" />
+                <span className="mp-tail mp-tail-l" />
+                <span className="mp-tail mp-tail-r" />
+                <span className="mp-knot" />
+              </div>
+
               {/* 3 Hinged Rip Strips */}
               <div className="present-lid-wrap">
                 <div ref={strip0Ref} className="present-lid-strip strip-0">
@@ -464,143 +502,85 @@ export function UnwrapStage({
 
               <div className="present-body">
                 <div className="present-paper-pattern" aria-hidden="true" />
-                <div className="present-foil-sweep" aria-hidden="true" />
                 <span className="present-ribbon-v" aria-hidden="true" />
                 <span className="present-ribbon-h" aria-hidden="true" />
-
-                <div className="present-tag">
-                  <span className="ptag-hole" aria-hidden="true" />
-                  <span className="ptag-to">TO: {greeting.displayName}</span>
-                  <span className="ptag-from">FROM: MICHAEL &amp; MACKENZIE</span>
-                </div>
               </div>
-
-              <span className="pfg-sp pfg-sp-1" aria-hidden="true" />
-              <span className="pfg-sp pfg-sp-2" aria-hidden="true" />
             </div>
           </div>
 
-          {phase === 'ripping' && (
-            <div className="rip-controls">
-              <div className="rip-header-note">
-                <Scissors size={16} />
-                <span>{gift.ripPrompt}</span>
-              </div>
-
+          {/* Keep controls mounted (invisible during erupting) so the box never jumps vertically! */}
+          <div className={`rip-controls ${phase === 'erupting' ? 'is-hidden-slot' : ''}`}>
+            <div
+              ref={ripTrackRef}
+              className="rip-track"
+              onPointerDown={handleRipPointerDown}
+              onPointerMove={handleRipPointerMove}
+              onPointerUp={handleRipPointerUp}
+              onPointerCancel={handleRipPointerUp}
+              onKeyDown={handleRipSliderKey}
+              role="slider"
+              aria-label="Slide right to rip open the present"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(ripProgress * 100)}
+              tabIndex={phase === 'ripping' ? 0 : -1}
+            >
               <div
-                ref={ripTrackRef}
-                className="rip-track"
-                onPointerDown={handleRipPointerDown}
-                onPointerMove={handleRipPointerMove}
-                onPointerUp={handleRipPointerUp}
-                onPointerCancel={handleRipPointerUp}
-                role="slider"
-                aria-label="Slide right to rip open the present"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(ripProgress * 100)}
-                tabIndex={0}
+                className="rip-track-fill"
+                style={{
+                  width: `calc(${ripProgress * 100}% + 28px)`,
+                  opacity: ripProgress > 0.01 ? 1 : 0,
+                }}
+              />
+              <span
+                className="rip-track-label"
+                style={{ opacity: Math.max(0, 1 - ripProgress * 1.7) }}
               >
-                <div
-                  className="rip-track-fill"
-                  style={{ width: `${Math.max(12, ripProgress * 100)}%` }}
-                />
-                <span className="rip-track-label">
-                  {ripProgress > 0.35 ? 'KEEP RIPPING! ✨' : 'SLIDE TO RIP OPEN →'}
-                </span>
-                <div
-                  className="rip-thumb"
-                  style={{
-                    left: `calc(${Math.min(84, ripProgress * 84)}% + 4px)`,
-                  }}
-                >
-                  <Scissors size={18} />
-                </div>
-              </div>
-
-              <button
-                type="button"
-                className="btn-3d btn-3d-gold rip-instant-btn"
-                onClick={() => commitRip()}
+                SLIDE TO RIP OPEN →
+              </span>
+              <div
+                className="rip-thumb"
+                style={{
+                  left: `calc(${ripProgress} * (100% - 58px) + 4px)`,
+                }}
               >
-                <span className="btn-gleam" aria-hidden="true" />
-                <Sparkles size={18} />
-                <span>Or Tap to Rip Open!</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* PHASE 4: POLAR EXPRESS 3D METALLIC CARD FLIP */}
-      {phase === 'flipping' && (
-        <div className="flip-stage" aria-live="polite">
-          <div className="flip-glow-aura" aria-hidden="true" />
-          <div className="flip-scene">
-            <div className="flip-card-3d">
-              <div className="flip-face flip-back">
-                <div className="flip-holo-sweep" />
-                <Sparkles size={44} />
-                <span className="flip-back-label">BELIEVE</span>
-                <span className="flip-back-sub">NORTH POLE EXPRESS · SPECIAL DELIVERY</span>
-              </div>
-              <div className="flip-face flip-front">
-                <img src={gift.imagePath} alt={gift.imageAlt} className="flip-front-img" />
-                <div className="flip-front-caption">
-                  <span>{gift.brand}</span>
-                  <strong>{gift.title}</strong>
-                </div>
+                <Scissors size={18} />
               </div>
             </div>
+
+            <button
+              type="button"
+              className="btn-3d btn-3d-gold rip-instant-btn"
+              disabled={phase !== 'ripping'}
+              onClick={() => commitRip()}
+            >
+              <span className="btn-gleam" aria-hidden="true" />
+              <Sparkles size={18} />
+              <span>Tap to Rip Open!</span>
+            </button>
           </div>
-          <p className="flip-caption-pulse">Unwrapping your North Pole surprise...</p>
         </div>
       )}
 
-      {/* PHASE 5: SNOW-CAPPED FROSTED REVEAL CARD */}
+      {/* PHASE 4: CLEAN IMAGE-FIRST GIFT REVEAL */}
       {phase === 'revealed' && (
         <div className="reveal-stage">
           <article className="reveal-card frost-panel">
-            <div className="panel-snow-trim" aria-hidden="true" />
-            <div className="reveal-holo-rim" aria-hidden="true" />
+            {/* Unobstructed Hero Product Photo */}
+            <div className="reveal-hero-photo-wrap">
+              <img
+                src={gift.imagePath}
+                alt={gift.imageAlt}
+                className="reveal-product-img"
+              />
+            </div>
 
-            <div className="reveal-hero-grid">
-              <div className="reveal-media-col">
-                <div className="reveal-image-frame">
-                  <div className="reveal-foil-shimmer" aria-hidden="true" />
-                  <img
-                    src={gift.imagePath}
-                    alt={gift.imageAlt}
-                    className="reveal-product-img"
-                  />
-                  <span className="reveal-pill-badge">{gift.badgeText}</span>
-                </div>
-              </div>
-
-              <div className="reveal-copy-col">
-                <div className="reveal-kicker-row">
-                  <span className="reveal-brand-tag">{gift.brand}</span>
-                  <span className="reveal-shipped-tag">❄️ Freed from the Ice · Shipped to your door!</span>
-                </div>
-
-                <h1 className="reveal-title">{gift.title}</h1>
-                <p className="reveal-model">{gift.model}</p>
-                <p className="reveal-tagline">{gift.shortTagline}</p>
-
-                <ul className="reveal-highlights">
-                  {gift.highlights.map((item) => (
-                    <li key={item}>
-                      <Sparkles size={14} className="highlight-star" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                <blockquote className="reveal-personal-note">
-                  <p>&ldquo;{gift.personalNote(greeting.displayName)}&rdquo;</p>
-                  <footer>— Love, Michael &amp; Mackenzie 🎄❄️</footer>
-                </blockquote>
-              </div>
+            <div className="reveal-copy-center">
+              <h1 className="reveal-title">{gift.title}</h1>
+              <p className="reveal-subtitle">{gift.subtitle}</p>
+              <p className="reveal-from-line">
+                Merry Christmas, <strong>{greeting.displayName}</strong>! — Love, Michael &amp; Mackenzie 🎄
+              </p>
             </div>
 
             <div className="reveal-actions">
@@ -613,9 +593,7 @@ export function UnwrapStage({
                 }}
               >
                 <span className="btn-gleam" aria-hidden="true" />
-                <span>
-                  {hasAnotherUnopened ? `Smash ${nextGiftLabel}` : 'Open Your Christmas Card'}
-                </span>
+                <span>{hasAnotherUnopened ? `Open ${nextGiftLabel}` : 'See Both Gifts 🎄'}</span>
                 <ArrowRight size={18} />
               </button>
 
@@ -626,7 +604,7 @@ export function UnwrapStage({
                   rel="noopener noreferrer"
                   className="secondary-glass-btn"
                 >
-                  <span>View on Amazon</span>
+                  <span>Amazon</span>
                   <ExternalLink size={15} />
                 </a>
 
@@ -639,7 +617,7 @@ export function UnwrapStage({
                   }}
                 >
                   <PartyPopper size={15} />
-                  <span>More Fireworks!</span>
+                  <span>Fireworks!</span>
                 </button>
               </div>
             </div>

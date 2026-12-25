@@ -1,12 +1,15 @@
+import { useId } from 'react';
+
 interface BreakTheIceLogoProps {
   compact?: boolean;
 }
 
 export function BreakTheIceLogo({ compact = false }: BreakTheIceLogoProps) {
+  const icicleGradId = useId();
+
   return (
     <div className={`bti-logo-wrap ${compact ? 'is-compact' : ''}`} aria-label="Break The Ice">
       <div className="bti-plaque">
-        {/* Fluffy white snow caps perched across the top of the plaque */}
         <svg
           className="bti-snow-cap-svg"
           viewBox="0 0 420 46"
@@ -32,24 +35,23 @@ export function BreakTheIceLogo({ compact = false }: BreakTheIceLogoProps) {
           <span className="bti-word-ice">ICE</span>
         </span>
 
-        {/* Hanging crystal icicles below the plaque */}
         <svg
           className="bti-icicles-svg"
           viewBox="0 0 420 26"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path
-            d="M24 0 L34 18 L44 0 M72 0 L80 24 L89 0 M142 0 L149 14 L156 0 M210 0 L218 22 L226 0 M284 0 L292 16 L300 0 M344 0 L354 25 L364 0 M384 0 L390 13 L396 0"
-            fill="url(#icicleGrad)"
-          />
           <defs>
-            <linearGradient id="icicleGrad" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={icicleGradId} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#e0f2fe" stopOpacity="0.95" />
               <stop offset="65%" stopColor="#38bdf8" stopOpacity="0.82" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="0.9" />
             </linearGradient>
           </defs>
+          <path
+            d="M24 0 L34 18 L44 0 M72 0 L80 24 L89 0 M142 0 L149 14 L156 0 M210 0 L218 22 L226 0 M284 0 L292 16 L300 0 M344 0 L354 25 L364 0 M384 0 L390 13 L396 0"
+            fill={`url(#${icicleGradId})`}
+          />
         </svg>
       </div>
     </div>

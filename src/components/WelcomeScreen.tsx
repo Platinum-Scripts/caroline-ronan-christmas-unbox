@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowRight, Snowflake, Ticket } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { holidayAudio } from '../audio/holidayAudio';
 import { BreakTheIceLogo } from './BreakTheIceLogo';
 import { IceCubePresent } from './IceCubePresent';
@@ -31,49 +31,34 @@ export function WelcomeScreen({ initialName, onEnter }: WelcomeScreenProps) {
 
   return (
     <section className="welcome-shell" aria-label="Break The Ice Christmas Arrival">
-      {/* Iconic 3-Cube Frozen Wonderland Hero Stage (matching reference composition) */}
-      <div className="welcome-hero-trio" aria-hidden="true">
-        <div className="hero-comet-trail">
-          <span className="hero-comet-orb" />
+      {/* Compact Hero Duo: Caroline & Ronan's Christmas Tree Photo + Frozen Ice Gift */}
+      <div className="welcome-visual-stage">
+        <div className="couple-snowglobe-frame">
+          <img
+            src="/images/caroline-ronan.jpg"
+            alt="Caroline and Ronan in front of the Christmas tree"
+            className="couple-snowglobe-img"
+          />
+          <span className="globe-glint" aria-hidden="true" />
         </div>
-        <div className="trio-side trio-left">
-          <IceCubePresent theme="emerald" size="sm" frozen />
-        </div>
-        <div className="trio-center">
-          <IceCubePresent theme="crimson" size="md" frozen />
-        </div>
-        <div className="trio-side trio-right">
-          <IceCubePresent theme="emerald" size="sm" frozen />
+
+        <div className="welcome-cube-stage" aria-hidden="true">
+          <IceCubePresent theme="crimson" size="sm" frozen />
         </div>
       </div>
 
       {/* Snow-Capped 3D Movie Title Plaque */}
       <BreakTheIceLogo />
 
-      {/* Polar Express Frosted Ticket Card */}
+      {/* Clean, Minimal Name & Start Card */}
       <div className="welcome-card frost-panel">
-        <div className="panel-snow-trim" aria-hidden="true" />
-
-        <div className="ticket-pill">
-          <Ticket size={14} />
-          <span>NORTH POLE EXPRESS · FOR CAROLINE &amp; RONAN</span>
-        </div>
-
-        <p className="welcome-copy">
-          Amazon delivered your gifts straight to your porch before we could wrap them — so{' '}
-          <strong>Michael &amp; Mackenzie</strong> froze them in North Pole ice blocks for you to
-          smash open right here!
+        <p className="welcome-short-sub">
+          Merry Christmas, <strong>Caroline &amp; Ronan!</strong>
+          <span>From Michael &amp; Mackenzie 🎄</span>
         </p>
 
         <form className="welcome-form" onSubmit={handleSubmit}>
-          <div className="welcome-label-row">
-            <span className="field-kicker">
-              <Snowflake size={13} /> WHO&apos;S THROWING THE FIRST SNOWBALL?
-            </span>
-            <span className="field-hint">No login needed</span>
-          </div>
-
-          <div className="liquid-chips" role="radiogroup" aria-label="Choose who is unwrapping">
+          <div className="liquid-chips" role="radiogroup" aria-label="Who is unwrapping">
             {activeIndex >= 0 && !customName.trim() && (
               <div
                 className="liquid-lens"
@@ -99,9 +84,7 @@ export function WelcomeScreen({ initialName, onEnter }: WelcomeScreenProps) {
                     setCustomName('');
                   }}
                 >
-                  <span className="chip-emoji" aria-hidden="true">
-                    {preset.emoji}
-                  </span>
+                  <span aria-hidden="true">{preset.emoji}</span>
                   <span>{preset.label}</span>
                 </button>
               );
@@ -111,23 +94,19 @@ export function WelcomeScreen({ initialName, onEnter }: WelcomeScreenProps) {
           <input
             type="text"
             className="name-input"
-            placeholder="Or type any name for the Polar Express ticket..."
+            placeholder="Or type your name..."
             value={customName}
-            maxLength={32}
+            maxLength={28}
             onChange={(e) => setCustomName(e.target.value)}
-            aria-label="Custom name for gift tag"
+            aria-label="Type your name"
           />
 
           <button type="submit" className="btn-3d btn-3d-ice welcome-cta">
             <span className="btn-gleam" aria-hidden="true" />
-            <span>All Aboard as {effectiveName}!</span>
+            <span>Open Presents as {effectiveName}</span>
             <ArrowRight size={20} />
           </button>
         </form>
-
-        <p className="welcome-footer-sign">
-          Merry Christmas with love — <strong>Michael &amp; Mackenzie</strong> 🎄❄️
-        </p>
       </div>
     </section>
   );

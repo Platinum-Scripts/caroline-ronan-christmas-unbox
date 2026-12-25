@@ -1,8 +1,7 @@
-import { ArrowLeft, ExternalLink, PartyPopper, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, ExternalLink, PartyPopper, RotateCcw } from 'lucide-react';
 import { GIFTS, type GreetingProfile } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
 import type { FireworksHandle } from './FireworksCanvas';
-import { BreakTheIceLogo } from './BreakTheIceLogo';
 
 interface FinaleCardProps {
   greeting: GreetingProfile;
@@ -18,7 +17,7 @@ export function FinaleCard({
   onReplayAll,
 }: FinaleCardProps) {
   return (
-    <section className="finale-shell" aria-label="Merry Christmas Finale Card">
+    <section className="finale-shell" aria-label="Merry Christmas Keepsake Card">
       <div className="unwrap-top-bar">
         <button
           type="button"
@@ -29,35 +28,31 @@ export function FinaleCard({
           }}
         >
           <ArrowLeft size={16} />
-          <span>Back to Ice Valley</span>
+          <span>Back</span>
         </button>
-        <span className="stage-box-code">MERRY CHRISTMAS · KEEPSAKE</span>
+        <span className="stage-box-code">🎄 Merry Christmas</span>
       </div>
 
       <article className="finale-card frost-panel">
-        <div className="panel-snow-trim" aria-hidden="true" />
-
-        <div className="finale-header">
-          <BreakTheIceLogo compact />
-
-          <div className="ticket-pill finale-pill">
-            <Sparkles size={14} />
-            <span>ALL ICE BLOCKS SHATTERED · BOTH GIFTS REVEALED!</span>
+        <div className="finale-hero-header">
+          <div className="finale-couple-frame">
+            <img
+              src="/images/caroline-ronan.jpg"
+              alt="Caroline and Ronan in front of the Christmas tree"
+              className="finale-couple-img"
+            />
           </div>
 
-          <h1 className="finale-title">
-            Merry Christmas,{' '}
-            <span className="gold-gradient-text">Caroline &amp; Ronan!</span>
-          </h1>
-          <p className="finale-message">
-            Sorry we couldn&apos;t wrap these in person since Amazon shipped them straight to your doorstep —
-            we hope smashing through North Pole ice blocks was the next best thing! Wishing you two a
-            magical holiday filled with homemade ice cream, warm cookies, and classic Christmas movie
-            nights all season long.
-          </p>
-          <p className="finale-signature">
-            Love always, <strong>Michael &amp; Mackenzie</strong> 🎄❄️❤️
-          </p>
+          <div className="finale-hero-copy">
+            <h1 className="finale-title">
+              {greeting.headline}
+            </h1>
+            <p className="finale-signature">
+              Hope you two love your gifts!
+              <br />
+              <strong>Love, Michael &amp; Mackenzie 🎄❄️❤️</strong>
+            </p>
+          </div>
         </div>
 
         <div className="finale-gifts-grid">
@@ -67,9 +62,7 @@ export function FinaleCard({
                 <img src={gift.imagePath} alt={gift.imageAlt} className="finale-tile-img" />
               </div>
               <div className="finale-tile-body">
-                <span className="slot-brand">{gift.brand}</span>
                 <h3>{gift.title}</h3>
-                <p>{gift.model}</p>
                 <a
                   href={gift.amazonUrl}
                   target="_blank"
@@ -92,21 +85,21 @@ export function FinaleCard({
               holidayAudio.playGrandReveal();
               fireworksRef.current?.burst({
                 kind: 'reveal',
-                x: window.innerWidth * 0.3,
+                x: window.innerWidth * 0.35,
                 y: window.innerHeight * 0.4,
               });
               window.setTimeout(() => {
                 fireworksRef.current?.burst({
                   kind: 'shatter',
-                  x: window.innerWidth * 0.7,
+                  x: window.innerWidth * 0.65,
                   y: window.innerHeight * 0.4,
                 });
-              }, 220);
+              }, 200);
             }}
           >
             <span className="btn-gleam" aria-hidden="true" />
             <PartyPopper size={18} />
-            <span>Fire North Pole Fireworks!</span>
+            <span>Fireworks!</span>
           </button>
 
           <button
@@ -118,7 +111,7 @@ export function FinaleCard({
             }}
           >
             <RotateCcw size={15} />
-            <span>Re-Freeze &amp; Play Again ({greeting.displayName})</span>
+            <span>Play Again</span>
           </button>
         </div>
       </article>
