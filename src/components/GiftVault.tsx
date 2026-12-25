@@ -1,23 +1,19 @@
 import { ArrowRight, CheckCircle2, RotateCcw, Sparkles } from 'lucide-react';
-import { GIFTS, type GiftSpec, type GreetingProfile } from '../data/gifts';
+import { GIFTS, type GiftSpec } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
 import { IceCubePresent } from './IceCubePresent';
 
 interface GiftVaultProps {
-  greeting: GreetingProfile;
   openedIds: string[];
   onSelectGift: (gift: GiftSpec) => void;
   onOpenFinale: () => void;
-  onChangeName: () => void;
   onResetAll: () => void;
 }
 
 export function GiftVault({
-  greeting,
   openedIds,
   onSelectGift,
   onOpenFinale,
-  onChangeName,
   onResetAll,
 }: GiftVaultProps) {
   const openedCount = openedIds.length;
@@ -27,19 +23,7 @@ export function GiftVault({
   return (
     <section className="vault-shell" aria-label="Frozen Christmas gifts">
       <header className="vault-header">
-        <div className="vault-title-row">
-          <h1 className="vault-title">{greeting.headline}</h1>
-          <button
-            type="button"
-            className="switch-name-pill"
-            onClick={() => {
-              holidayAudio.playUiTap();
-              onChangeName();
-            }}
-          >
-            Switch Name
-          </button>
-        </div>
+        <h1 className="vault-title">Merry Christmas, Caroline &amp; Ronan!</h1>
         <p className="vault-subline">Tap a frozen gift to smash the ice and reveal it!</p>
       </header>
 

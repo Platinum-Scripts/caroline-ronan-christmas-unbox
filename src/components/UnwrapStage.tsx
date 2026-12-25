@@ -15,7 +15,7 @@ import {
   Snowflake,
   Sparkles,
 } from 'lucide-react';
-import type { GiftSpec, GreetingProfile } from '../data/gifts';
+import type { GiftSpec } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
 import type { FireworksHandle } from './FireworksCanvas';
 import { IceCubePresent } from './IceCubePresent';
@@ -24,7 +24,6 @@ type Phase = 'hitting' | 'ripping' | 'erupting' | 'revealed';
 
 interface UnwrapStageProps {
   gift: GiftSpec;
-  greeting: GreetingProfile;
   alreadyOpened: boolean;
   hasAnotherUnopened: boolean;
   nextGiftLabel: string;
@@ -39,7 +38,6 @@ const NOTCHES = [0.18, 0.42, 0.62];
 
 export function UnwrapStage({
   gift,
-  greeting,
   alreadyOpened,
   hasAnotherUnopened,
   nextGiftLabel,
@@ -579,7 +577,7 @@ export function UnwrapStage({
               <h1 className="reveal-title">{gift.title}</h1>
               <p className="reveal-subtitle">{gift.subtitle}</p>
               <p className="reveal-from-line">
-                Merry Christmas, <strong>{greeting.displayName}</strong>! — Love, Michael &amp; Mackenzie 🎄
+                Merry Christmas, <strong>Caroline &amp; Ronan!</strong> — Love, Michael &amp; Mackenzie 🎄
               </p>
             </div>
 

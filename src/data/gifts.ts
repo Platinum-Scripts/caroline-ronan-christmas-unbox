@@ -2,7 +2,6 @@ export interface GiftSpec {
   id: 'creami' | 'kitchenaid';
   order: number;
   label: string;
-  boxTitle: string;
   wrapTheme: 'crimson' | 'emerald';
   hitsRequired: number;
   hitReactions: string[];
@@ -18,7 +17,6 @@ export const GIFTS: GiftSpec[] = [
     id: 'creami',
     order: 1,
     label: 'Gift #1',
-    boxTitle: 'Mystery Ice Block #1',
     wrapTheme: 'crimson',
     hitsRequired: 5,
     hitReactions: [
@@ -38,7 +36,6 @@ export const GIFTS: GiftSpec[] = [
     id: 'kitchenaid',
     order: 2,
     label: 'Gift #2',
-    boxTitle: 'Mystery Ice Block #2',
     wrapTheme: 'emerald',
     hitsRequired: 5,
     hitReactions: [
@@ -55,25 +52,3 @@ export const GIFTS: GiftSpec[] = [
     imageAlt: 'KitchenAid Artisan 5-Qt Tilt-Head Stand Mixer in White',
   },
 ];
-
-export interface GreetingProfile {
-  displayName: string;
-  headline: string;
-}
-
-export function getGreetingForName(rawName: string): GreetingProfile {
-  const cleaned = rawName.trim();
-  const lower = cleaned.toLowerCase();
-
-  if (!cleaned || lower === 'both' || lower === 'caroline & ronan' || lower === 'caroline and ronan') {
-    return {
-      displayName: 'Caroline & Ronan',
-      headline: 'Merry Christmas, Caroline & Ronan!',
-    };
-  }
-
-  return {
-    displayName: cleaned,
-    headline: `Merry Christmas, ${cleaned}!`,
-  };
-}

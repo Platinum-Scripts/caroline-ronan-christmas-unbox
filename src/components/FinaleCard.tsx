@@ -1,17 +1,15 @@
 import { ArrowLeft, ExternalLink, PartyPopper, RotateCcw } from 'lucide-react';
-import { GIFTS, type GreetingProfile } from '../data/gifts';
+import { GIFTS } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
 import type { FireworksHandle } from './FireworksCanvas';
 
 interface FinaleCardProps {
-  greeting: GreetingProfile;
   fireworksRef: React.RefObject<FireworksHandle | null>;
   onBackToTree: () => void;
   onReplayAll: () => void;
 }
 
 export function FinaleCard({
-  greeting,
   fireworksRef,
   onBackToTree,
   onReplayAll,
@@ -45,7 +43,7 @@ export function FinaleCard({
 
           <div className="finale-hero-copy">
             <h1 className="finale-title">
-              {greeting.headline}
+              Merry Christmas, Caroline &amp; Ronan!
             </h1>
             <p className="finale-signature">
               Hope you two love your gifts!

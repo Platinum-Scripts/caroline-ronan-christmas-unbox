@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
-import { GIFTS, getGreetingForName, type GiftSpec } from './data/gifts';
+import { GIFTS, type GiftSpec } from './data/gifts';
 import { holidayAudio } from './audio/holidayAudio';
 import { NorthPoleScene } from './components/NorthPoleScene';
 import { SnowCanvas } from './components/SnowCanvas';
@@ -17,15 +17,13 @@ type ViewState =
   | { kind: 'finale' };
 
 export default function App() {
-  // Always start fresh on every page load so gifts are hidden & never spoiled!
-  const [recipientName, setRecipientName] = useState<string>('');
+  // Always start fresh on every page load so both gifts are hidden & never spoiled!
   const [openedIds, setOpenedIds] = useState<string[]>([]);
   const [view, setView] = useState<ViewState>({ kind: 'welcome' });
   const [muted, setMuted] = useState<boolean>(() => holidayAudio.isMuted());
   const [stageEnergy, setStageEnergy] = useState<number>(0);
 
   const fireworksRef = useRef<FireworksHandle | null>(null);
-  const greeting = useMemo(() => getGreetingForName(recipientName), [recipientName]);
 
   // Preload all gift & couple photos on boot so reveals appear with 0ms flash
   useEffect(() => {
@@ -50,8 +48,7 @@ export default function App() {
     }
   };
 
-  const handleEnter = (name: string) => {
-    setRecipientName(name);
+  const handleEnter = () => {
     setView({ kind: 'vault' });
     fireworksRef.current?.burst({ kind: 'ice' });
   };
@@ -93,7 +90,6 @@ export default function App() {
       <SnowCanvas energy={stageEnergy} />
       <FireworksCanvas ref={fireworksRef} />
 
-      {/* Minimal Floating Sound Control */}
       <div className="floating-audio-bar">
         <button
           type="button"
@@ -108,20 +104,16 @@ export default function App() {
       </div>
 
       <main className="main-stage-container">
-        {view.kind === 'welcome' && (
-          <WelcomeScreen initialName={recipientName} onEnter={handleEnter} />
-        )}
+        {view.kind === 'welcome' && <WelcomeScreen onEnter={handleEnter} />}
 
         {view.kind === 'vault' && (
           <GiftVault
-            greeting={greeting}
             openedIds={openedIds}
             onSelectGift={(gift) => setView({ kind: 'unwrap', giftId: gift.id })}
             onOpenFinale={() => {
               setView({ kind: 'finale' });
               window.setTimeout(() => fireworksRef.current?.burst({ kind: 'reveal' }), 100);
             }}
-            onChangeName={() => setView({ kind: 'welcome' })}
             onResetAll={handleResetAll}
           />
         )}
@@ -129,7 +121,6 @@ export default function App() {
         {view.kind === 'unwrap' && activeGift && (
           <UnwrapStage
             gift={activeGift}
-            greeting={greeting}
             alreadyOpened={openedIds.includes(activeGift.id)}
             hasAnotherUnopened={Boolean(nextUnopenedGift)}
             nextGiftLabel={nextUnopenedGift ? nextUnopenedGift.label : 'Christmas Card'}
@@ -143,7 +134,6 @@ export default function App() {
 
         {view.kind === 'finale' && (
           <FinaleCard
-            greeting={greeting}
             fireworksRef={fireworksRef}
             onBackToTree={() => setView({ kind: 'vault' })}
             onReplayAll={handleResetAll}
