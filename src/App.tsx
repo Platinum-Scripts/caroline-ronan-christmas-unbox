@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Volume2, VolumeX } from 'lucide-react';
 import { GIFTS, getGreetingForName, type GiftSpec } from './data/gifts';
 import { holidayAudio } from './audio/holidayAudio';
+import { NorthPoleScene } from './components/NorthPoleScene';
 import { SnowCanvas } from './components/SnowCanvas';
 import { FireworksCanvas, type FireworksHandle } from './components/FireworksCanvas';
 import { WelcomeScreen } from './components/WelcomeScreen';
@@ -15,8 +16,8 @@ type ViewState =
   | { kind: 'unwrap'; giftId: GiftSpec['id'] }
   | { kind: 'finale' };
 
-const STORAGE_NAME_KEY = 'xmas_unwrap_name_v1';
-const STORAGE_OPENED_KEY = 'xmas_unwrap_opened_v1';
+const STORAGE_NAME_KEY = 'xmas_bti_name_v2';
+const STORAGE_OPENED_KEY = 'xmas_bti_opened_v2';
 
 function readStoredName(): string {
   try {
@@ -65,7 +66,7 @@ export default function App() {
       // ignore
     }
     setView({ kind: 'vault' });
-    fireworksRef.current?.burst({ kind: 'cannon' });
+    fireworksRef.current?.burst({ kind: 'ice' });
   };
 
   const handleMarkOpened = useCallback((giftId: string) => {
@@ -115,13 +116,12 @@ export default function App() {
 
   return (
     <div className="app-stage">
-      {/* Ambient Snow & Fireplace Bokeh Canvas */}
+      {/* Full-bleed Painted North Pole Mountains & Aurora Wonderland */}
+      <NorthPoleScene />
+      {/* Swirling Snowfall & Glacier Sparkle Canvas */}
       <SnowCanvas energy={stageEnergy} />
-      {/* Beat-synced Fireworks & Confetti Canvas */}
+      {/* Flying Ice Shards, Fireworks & Confetti Canvas */}
       <FireworksCanvas ref={fireworksRef} />
-
-      {/* Readability Vignette Scrim */}
-      <div className="stage-scrim" aria-hidden="true" />
 
       {/* Top Floating Brand + Audio Bar */}
       <header className="top-chrome">
@@ -134,10 +134,10 @@ export default function App() {
           }}
         >
           <span className="brand-tree" aria-hidden="true">
-            🎄
+            ❄️
           </span>
           <span className="brand-text">
-            <strong>Holiday Unbox</strong>
+            <strong>Break The Ice</strong>
             <small>Michael &amp; Mackenzie → Caroline &amp; Ronan</small>
           </span>
         </button>

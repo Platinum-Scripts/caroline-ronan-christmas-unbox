@@ -1,6 +1,8 @@
-import { Gift, Sparkles, CheckCircle2, ArrowRight, RotateCcw } from 'lucide-react';
+import { ArrowRight, CheckCircle2, RotateCcw, Sparkles, Ticket } from 'lucide-react';
 import { GIFTS, type GiftSpec, type GreetingProfile } from '../data/gifts';
 import { holidayAudio } from '../audio/holidayAudio';
+import { BreakTheIceLogo } from './BreakTheIceLogo';
+import { IceCubePresent } from './IceCubePresent';
 
 interface GiftVaultProps {
   greeting: GreetingProfile;
@@ -21,10 +23,13 @@ export function GiftVault({
 }: GiftVaultProps) {
   const openedCount = openedIds.length;
   const allOpened = openedCount >= GIFTS.length;
+  const pct = Math.round((openedCount / GIFTS.length) * 100);
 
   return (
-    <section className="vault-shell" aria-label="Presents under the tree">
+    <section className="vault-shell" aria-label="Frozen presents in the North Pole valley">
       <header className="vault-header">
+        <BreakTheIceLogo compact />
+
         <div className="vault-pill-row">
           <button
             type="button"
@@ -35,26 +40,13 @@ export function GiftVault({
             }}
             title="Switch who is unwrapping"
           >
-            <span>🏷️ Unwrapping as:</span>
+            <Ticket size={14} className="ticket-icon-gold" />
+            <span>Ticket:</span>
             <strong>{greeting.tagLabel}</strong>
             <span className="tag-switch">Switch</span>
           </button>
 
-          {/* PackHub-inspired Odometer Gift Counter */}
-          <div className="odometer-pill" aria-label={`${openedCount} of ${GIFTS.length} gifts unwrapped`}>
-            <Gift size={14} />
-            <span className="odometer-window" aria-hidden="true">
-              <span
-                className="odometer-reel"
-                style={{ transform: `translateY(-${openedCount}em)` }}
-              >
-                <span>0</span>
-                <span>1</span>
-                <span>2</span>
-              </span>
-            </span>
-            <span className="odometer-total">/ {GIFTS.length} Unwrapped</span>
-          </div>
+          <span className="ticket-code-pill">{greeting.ticketNumber}</span>
         </div>
 
         <h1 className="vault-title">{greeting.headline}</h1>
@@ -62,25 +54,23 @@ export function GiftVault({
       </header>
 
       {allOpened && (
-        <div className="finale-banner glass-panel">
+        <div className="finale-banner frost-panel">
           <div className="finale-banner-text">
-            <span className="finale-banner-kicker">✨ ALL PRESENTS UNWRAPPED!</span>
-            <h2>Ready for your Merry Christmas card?</h2>
+            <span className="finale-banner-kicker">✨ ALL ICE BLOCKS SHATTERED!</span>
+            <h2>Ready for your Merry Christmas Movie Card?</h2>
           </div>
-          <div className="finale-banner-actions">
-            <button
-              type="button"
-              className="btn-3d btn-3d-gold"
-              onClick={() => {
-                holidayAudio.playConfettiPop();
-                onOpenFinale();
-              }}
-            >
-              <span className="btn-gleam" aria-hidden="true" />
-              <Sparkles size={17} />
-              <span>Open Christmas Card</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn-3d btn-3d-gold"
+            onClick={() => {
+              holidayAudio.playConfettiPop();
+              onOpenFinale();
+            }}
+          >
+            <span className="btn-gleam" aria-hidden="true" />
+            <Sparkles size={18} />
+            <span>Open Christmas Card</span>
+          </button>
         </div>
       )}
 
@@ -91,25 +81,24 @@ export function GiftVault({
             <button
               key={gift.id}
               type="button"
-              className={`gift-slot-card theme-${gift.wrapTheme} ${isOpened ? 'is-opened' : ''}`}
+              className={`gift-slot-card frost-panel theme-${gift.wrapTheme} ${isOpened ? 'is-opened' : ''}`}
               onClick={() => {
                 holidayAudio.playUiTap();
                 onSelectGift(gift);
               }}
             >
+              <div className="panel-snow-trim" aria-hidden="true" />
               <div className="slot-foil-sheen" aria-hidden="true" />
-              <span className="pfg-sp pfg-sp-1" aria-hidden="true" />
-              <span className="pfg-sp pfg-sp-2" aria-hidden="true" />
 
               <div className="slot-top-meta">
                 <span className="slot-code">{gift.boxCode}</span>
                 {isOpened ? (
                   <span className="slot-status-badge is-done">
                     <CheckCircle2 size={13} />
-                    Unwrapped
+                    Shattered!
                   </span>
                 ) : (
-                  <span className="slot-status-badge">Ready to Rip</span>
+                  <span className="slot-status-badge">❄️ Frozen Solid</span>
                 )}
               </div>
 
@@ -128,23 +117,13 @@ export function GiftVault({
                 </div>
               ) : (
                 <div className="slot-wrapped-preview">
-                  <div className={`mini-present theme-${gift.wrapTheme}`} aria-hidden="true">
-                    <div className="mini-present-halo" />
-                    <div className="mini-present-bow">
-                      <span className="bow-loop bow-left" />
-                      <span className="bow-loop bow-right" />
-                      <span className="bow-knot" />
-                    </div>
-                    <div className="mini-present-lid">
-                      <span className="mini-ribbon-v" />
-                    </div>
-                    <div className="mini-present-body">
-                      <span className="mini-ribbon-v" />
-                      <span className="mini-ribbon-h" />
-                      <span className="mini-gift-tag">
-                        To: {greeting.displayName.split(' ')[0]}
-                      </span>
-                    </div>
+                  <div className="vault-ice-pedestal">
+                    <IceCubePresent
+                      theme={gift.wrapTheme}
+                      size="md"
+                      tagName={greeting.displayName.split(' ')[0]}
+                      frozen
+                    />
                   </div>
 
                   <div className="slot-wrapped-copy">
@@ -153,7 +132,7 @@ export function GiftVault({
                   </div>
 
                   <div className="slot-cta-pill">
-                    <span>Tap to Unwrap</span>
+                    <span>Smash This Ice Block!</span>
                     <ArrowRight size={15} />
                   </div>
                 </div>
@@ -163,21 +142,30 @@ export function GiftVault({
         })}
       </div>
 
-      {openedCount > 0 && (
-        <div className="vault-bottom-controls">
-          <button
-            type="button"
-            className="ghost-link-btn"
-            onClick={() => {
-              holidayAudio.playUiTap();
-              onResetAll();
-            }}
-          >
-            <RotateCcw size={14} />
-            <span>Re-wrap both presents</span>
-          </button>
+      {/* Reference-Inspired Glowing Cyan Progress Meter Bar */}
+      <div className="ice-meter-footer" aria-label={`Unwrapping progress ${pct}%`}>
+        <div className="ice-meter-track">
+          <div className="ice-meter-fill" style={{ width: `${Math.max(8, pct)}%` }} />
         </div>
-      )}
+        <div className="ice-meter-pill-row">
+          <span className="ice-meter-badge">
+            Ice Broken: <strong>{pct}%</strong> ({openedCount} / {GIFTS.length} Gifts)
+          </span>
+          {openedCount > 0 && (
+            <button
+              type="button"
+              className="ghost-link-btn"
+              onClick={() => {
+                holidayAudio.playUiTap();
+                onResetAll();
+              }}
+            >
+              <RotateCcw size={14} />
+              <span>Re-freeze both gifts</span>
+            </button>
+          )}
+        </div>
+      </div>
     </section>
   );
 }

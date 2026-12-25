@@ -4,7 +4,9 @@ export interface GiftSpec {
   boxCode: string;
   boxTagline: string;
   boxClue: string;
-  wrapTheme: 'crimson' | 'evergreen';
+  movieRef: string;
+  wrapTheme: 'crimson' | 'emerald';
+  iceImagePath: string;
   hitsRequired: number;
   hitReactions: string[];
   ripPrompt: string;
@@ -25,24 +27,27 @@ export const GIFTS: GiftSpec[] = [
   {
     id: 'creami',
     order: 1,
-    boxCode: 'BOX #01 · SPECIAL DELIVERY',
-    boxTagline: 'The Midnight Craving Box',
-    boxClue: 'Clue: Best enjoyed with a spoon...',
+    boxCode: 'ICE BLOCK #01 · NORTH POLE EXPRESS',
+    boxTagline: 'The Glacier Treat Cube',
+    boxClue: 'Clue: Even Buddy the Elf would put syrup on what this makes...',
+    movieRef: 'Elf & Frosty Edition',
     wrapTheme: 'crimson',
+    iceImagePath: '/images/ice-gift-crimson.jpg',
     hitsRequired: 5,
     hitReactions: [
-      'THWACK! 🎀 That tape is putting up a fight!',
-      'Wait... why does this box feel chilly?! ❄️',
-      'Ooh, something sleek is peeking through! ✨',
-      'Ribbon is flying off — keep going! 🍨',
-      'SEAL CRACKED! Time to rip it wide open! 💥',
+      'CRACK! ❄️ "The best way to spread Christmas cheer is smashing ice loud for all to hear!"',
+      'SHATTER! ⛄ Wait... why is this present ALREADY freezing cold?!',
+      'WHOA! 💎 "SANTA!! I KNOW HIM!" — big cracks spreading fast!',
+      'ONE MORE SNOWBALL! ☄️ That red ribbon is about to burst free!',
+      'ICE SHATTERED! 💥 The frozen present is free — now RIP IT OPEN!',
     ],
-    ripPrompt: 'Slide across the ribbon to rip open!',
+    ripPrompt: 'Slide across the golden ribbon to rip open!',
     brand: 'NINJA',
     title: 'Ninja CREAMi 7-in-1 Ice Cream Maker',
-    model: 'Model NC299AMZ · Silver & Black',
+    model: 'Model NC299AMZ · Brushed Silver & Black',
     color: 'Brushed Silver / Black',
-    shortTagline: 'Transforms frozen bases into ice cream, gelato, sorbet & milkshakes at a button touch.',
+    shortTagline:
+      'Transforms frozen bases into ice cream, gelato, sorbet & milkshakes at a button touch — from healthy to indulgent.',
     amazonUrl: 'https://a.co/d/0bdB5mWR',
     imagePath: '/images/ninja-creami.jpg',
     imageAlt: 'Ninja CREAMi 7-in-1 Ice Cream Maker (NC299AMZ)',
@@ -54,29 +59,32 @@ export const GIFTS: GiftSpec[] = [
       'Includes Pint Container & Lid · Dishwasher Safe',
     ],
     personalNote: (name: string) =>
-      `Get those pints in the freezer, ${name}! From late-night gelato and crazy mix-ins to healthy smoothie bowls, dessert nights just leveled up big time.`,
+      `Get those pints in the freezer, ${name}! From late-night gelato and crazy mix-ins to snowy smoothie bowls, dessert nights just got North Pole magical.`,
   },
   {
     id: 'kitchenaid',
     order: 2,
-    boxCode: 'BOX #02 · HEAVY LIFTING',
-    boxTagline: 'The Countertop Icon Box',
-    boxClue: 'Clue: Warning — seriously heavy box!',
-    wrapTheme: 'evergreen',
+    boxCode: 'ICE BLOCK #02 · MAJOR AWARD',
+    boxTagline: 'The Heavyweight Wonder Cube',
+    boxClue: 'Clue: "Fra-gee-lay... must be Italian!" (And seriously heavy!)',
+    movieRef: 'Polar Express & Home Alone Edition',
+    wrapTheme: 'emerald',
+    iceImagePath: '/images/ice-gift-emerald.jpg',
     hitsRequired: 5,
     hitReactions: [
-      'BONK! 📦 Whoa, this box weighs a TON!',
-      'Careful — do NOT drop this one on your foot! 😅',
-      'Hear that gleaming stainless steel inside?! ✨',
-      'One more whack and the paper is toast! 🍪',
-      'LID IS LOOSE! Rip that wrapping paper off! 🔥',
+      'BONK! 🧊 "Careful — you’ll shoot your eye out!" That ice is THICK!',
+      'SMASH! ❄️ "Keep the change, ya filthy animal!" — chunks flying everywhere!',
+      'CLANG! 🔔 Hear that silver Polar Express bell ringing inside?!',
+      'ALMOST THROUGH! ☄️ "It’s a major award!" Give it one final snowball!',
+      'ICE SHATTERED! 💥 Present freed from the glacier — RIP IT OPEN!',
     ],
-    ripPrompt: 'Swipe the golden seam to tear it open!',
+    ripPrompt: 'Swipe the ribbon to tear off the wrapping!',
     brand: 'KITCHENAID',
     title: 'KitchenAid Artisan 5-Qt Tilt-Head Stand Mixer',
-    model: 'Model KSM150PS · Classic White',
+    model: 'Model KSM150PS · Classic Gloss White',
     color: 'Gloss White',
-    shortTagline: 'Includes Pouring Shield for mess-free mixing, 10 speed settings & iconic tilt-head design.',
+    shortTagline:
+      'Includes Pouring Shield for mess-free mixing, 10 speed settings & iconic tilt-head design.',
     amazonUrl: 'https://www.amazon.com/dp/B00005UP2K?ref=fed_share',
     imagePath: '/images/kitchenaid-mixer.jpg',
     imageAlt: 'KitchenAid Artisan 5-Qt Tilt-Head Stand Mixer in White (KSM150PS)',
@@ -88,7 +96,7 @@ export const GIFTS: GiftSpec[] = [
       'Iconic White Finish + Multi-Attachment Power Hub',
     ],
     personalNote: (name: string) =>
-      `A true kitchen centerpiece for you two, ${name}! May it whip up endless batches of Christmas cookies, fresh pasta, whipped cream, and homemade bread.`,
+      `A true kitchen centerpiece for you two, ${name}! May it whip up endless batches of Santa’s cookies, hot-cocoa whipped cream, fresh pasta, and homemade bread.`,
   },
 ];
 
@@ -97,6 +105,7 @@ export interface GreetingProfile {
   headline: string;
   subline: string;
   tagLabel: string;
+  ticketNumber: string;
 }
 
 export function getGreetingForName(rawName: string): GreetingProfile {
@@ -106,43 +115,53 @@ export function getGreetingForName(rawName: string): GreetingProfile {
   if (!cleaned || lower === 'both' || lower === 'caroline & ronan' || lower === 'caroline and ronan') {
     return {
       displayName: 'Caroline & Ronan',
-      headline: 'Merry Christmas, Caroline & Ronan!',
-      subline: 'Two big boxes shipped straight to your doorstep from Michael & Mackenzie — whack & rip them open below!',
+      headline: 'All Aboard, Caroline & Ronan!',
+      subline:
+        'Amazon dropped two big gifts straight on your porch before we could wrap them — so Michael & Mackenzie froze them in North Pole ice blocks for you to smash open!',
       tagLabel: 'Caroline & Ronan',
+      ticketNumber: 'BELIEVE · #1225',
     };
   }
 
   if (lower.includes('caroline')) {
     return {
       displayName: cleaned,
-      headline: `Merry Christmas, ${cleaned}!`,
-      subline: 'Best sister ever deserves virtual wrapping paper since Amazon beat us to the porch. Love, Michael & Mackenzie!',
+      headline: `All Aboard, ${cleaned}!`,
+      subline:
+        'Best sister ever gets the VIP Golden Ticket! Amazon beat us to the porch, so Michael & Mackenzie froze your presents in North Pole ice for you to shatter open!',
       tagLabel: cleaned,
+      ticketNumber: 'SISTER VIP · #1225',
     };
   }
 
   if (lower.includes('ronan')) {
     return {
       displayName: cleaned,
-      headline: `Merry Christmas, ${cleaned}!`,
-      subline: 'Hope you brought your muscles — Box #2 is a heavyweight! Go ahead and smash these presents open. Love, Michael & Mackenzie!',
+      headline: `All Aboard, ${cleaned}!`,
+      subline:
+        'Hope you brought your snowball-throwing arm — Block #2 is a heavyweight! Smash the ice and rip open your surprises from Michael & Mackenzie!',
       tagLabel: cleaned,
+      ticketNumber: 'SNOWBALL PRO · #1225',
     };
   }
 
   if (lower.includes('michael') || lower.includes('mackenzie')) {
     return {
       displayName: cleaned,
-      headline: `Hey Santa (${cleaned})! 🎅`,
-      subline: 'Quality-checking Caroline & Ronan’s Christmas reveal before they tear into it? Go ahead and test-rip the boxes!',
-      tagLabel: `${cleaned} (VIP Elf)`,
+      headline: `Head Elf ${cleaned} Reporting In! 🎅`,
+      subline:
+        'Inspecting Caroline & Ronan’s frozen North Pole presents before Christmas morning? Go ahead and test-smash the ice blocks!',
+      tagLabel: `${cleaned} (Head Elf)`,
+      ticketNumber: 'WORKSHOP VIP · #0001',
     };
   }
 
   return {
     displayName: cleaned,
     headline: `Merry Christmas, ${cleaned}!`,
-    subline: 'Helping Caroline & Ronan unwrap their gifts from Michael & Mackenzie? Step right up and tear into the boxes!',
+    subline:
+      'Helping Caroline & Ronan smash open their North Pole ice-block gifts from Michael & Mackenzie? Grab a snowball and let it fly!',
     tagLabel: cleaned,
+    ticketNumber: 'GUEST PASS · #1225',
   };
 }

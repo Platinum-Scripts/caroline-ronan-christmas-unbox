@@ -1,6 +1,7 @@
 /**
- * PackHub-inspired procedural Web Audio synth engine tuned for Christmas unwrapping.
- * Zero external audio assets needed; gesture-unlocked with dynamics limiter & mute toggle.
+ * Procedural Web Audio synth engine for "Break The Ice" Christmas Movie Gift Reveal.
+ * Synthesizes snowball whooshes, crystalline ice cracks & shatters, wrapping-paper rips,
+ * Polar Express silver sleigh bells, and warm celesta Christmas chords — zero external audio files.
  */
 
 class HolidayAudioEngine {
@@ -41,14 +42,15 @@ class HolidayAudioEngine {
       // ignore storage errors
     }
     if (this.masterGain && this.ctx) {
-      this.masterGain.gain.setTargetAtTime(next ? 0.0001 : 0.86, this.ctx.currentTime, 0.02);
+      this.masterGain.gain.setTargetAtTime(next ? 0.0001 : 0.88, this.ctx.currentTime, 0.02);
     }
   }
 
   public unlock(): void {
     if (typeof window === 'undefined') return;
     if (!this.ctx) {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       if (!AudioCtx) return;
       this.ctx = new AudioCtx();
 
@@ -61,16 +63,15 @@ class HolidayAudioEngine {
       compressor.connect(this.ctx.destination);
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = this.muted ? 0.0001 : 0.86;
+      this.masterGain.gain.value = this.muted ? 0.0001 : 0.88;
       this.masterGain.connect(compressor);
 
       this.sfxBus = this.ctx.createGain();
-      this.sfxBus.gain.value = 0.92;
+      this.sfxBus.gain.value = 0.94;
       this.sfxBus.connect(this.masterGain);
 
-      // Pre-build 1.5s white noise buffer for paper rip & sleigh-bell shimmer
       const sampleRate = this.ctx.sampleRate;
-      const length = Math.floor(sampleRate * 1.5);
+      const length = Math.floor(sampleRate * 1.6);
       this.noiseBuffer = this.ctx.createBuffer(1, length, sampleRate);
       const data = this.noiseBuffer.getChannelData(0);
       for (let i = 0; i < length; i++) {
@@ -99,82 +100,78 @@ class HolidayAudioEngine {
     const t = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(740, t);
-    osc.frequency.exponentialRampToValueAtTime(980, t + 0.055);
-    gain.gain.setValueAtTime(0.12, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, t);
+    osc.frequency.exponentialRampToValueAtTime(1320, t + 0.06);
+    gain.gain.setValueAtTime(0.11, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
     osc.connect(gain);
     gain.connect(this.sfxBus);
     osc.start(t);
-    osc.stop(t + 0.07);
+    osc.stop(t + 0.085);
   }
 
-  public playBoxHit(hitIndex: number, totalHits: number): void {
-    if (!this.canPlay('boxHit', 55) || !this.ctx || !this.sfxBus) return;
+  /**
+   * Snowball impact + crystalline ice crack + rising Polar Express silver bell chime!
+   */
+  public playIceHit(hitIndex: number, totalHits: number): void {
+    if (!this.canPlay('iceHit', 55) || !this.ctx || !this.sfxBus) return;
     const t = this.ctx.currentTime;
     const ratio = Math.min(1, hitIndex / Math.max(1, totalHits));
+    const isFinalShatter = hitIndex >= totalHits;
 
-    // 1. Cardboard box thump
+    // 1. Snowball impact thump
     const thump = this.ctx.createOscillator();
     const thumpGain = this.ctx.createGain();
     thump.type = 'triangle';
-    thump.frequency.setValueAtTime(165 + ratio * 45, t);
-    thump.frequency.exponentialRampToValueAtTime(52, t + 0.14);
-    thumpGain.gain.setValueAtTime(0.36, t);
-    thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    thump.frequency.setValueAtTime(185 + ratio * 35, t);
+    thump.frequency.exponentialRampToValueAtTime(48, t + 0.15);
+    thumpGain.gain.setValueAtTime(isFinalShatter ? 0.44 : 0.32, t);
+    thumpGain.gain.exponentialRampToValueAtTime(0.001, t + 0.17);
     thump.connect(thumpGain);
     thumpGain.connect(this.sfxBus);
     thump.start(t);
-    thump.stop(t + 0.16);
+    thump.stop(t + 0.18);
 
-    // 2. Escalating holiday celesta/bell ping (C5, D5, E5, G5, C6)
-    const scale = [523.25, 587.33, 659.25, 783.99, 1046.5];
-    const freq = scale[Math.min(scale.length - 1, Math.max(0, hitIndex - 1))];
-    const bell = this.ctx.createOscillator();
-    const bellGain = this.ctx.createGain();
-    bell.type = 'sine';
-    bell.frequency.setValueAtTime(freq, t + 0.01);
-    bellGain.gain.setValueAtTime(0.2, t + 0.01);
-    bellGain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-    bell.connect(bellGain);
-    bellGain.connect(this.sfxBus);
-    bell.start(t + 0.01);
-    bell.stop(t + 0.38);
-
-    // Harmonic sparkle overtone
-    const overtone = this.ctx.createOscillator();
-    const overGain = this.ctx.createGain();
-    overtone.type = 'sine';
-    overtone.frequency.setValueAtTime(freq * 2, t + 0.01);
-    overGain.gain.setValueAtTime(0.07, t + 0.01);
-    overGain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
-    overtone.connect(overGain);
-    overGain.connect(this.sfxBus);
-    overtone.start(t + 0.01);
-    overtone.stop(t + 0.24);
-
-    // 3. Subtle ribbon/paper crinkle burst
+    // 2. Sharp ice-crack filtered noise crunch
     if (this.noiseBuffer) {
-      const noise = this.ctx.createBufferSource();
-      noise.buffer = this.noiseBuffer;
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(2600 + ratio * 1600, t);
-      filter.Q.value = 1.4;
-      const nGain = this.ctx.createGain();
-      nGain.gain.setValueAtTime(0.11, t);
-      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-      noise.connect(filter);
-      filter.connect(nGain);
-      nGain.connect(this.sfxBus);
-      noise.start(t);
-      noise.stop(t + 0.1);
+      const crunch = this.ctx.createBufferSource();
+      crunch.buffer = this.noiseBuffer;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'bandpass';
+      hp.frequency.setValueAtTime(3400 + ratio * 2200, t);
+      hp.Q.value = isFinalShatter ? 0.8 : 2.1;
+      const cGain = this.ctx.createGain();
+      cGain.gain.setValueAtTime(isFinalShatter ? 0.36 : 0.2, t);
+      cGain.gain.exponentialRampToValueAtTime(0.001, t + (isFinalShatter ? 0.34 : 0.12));
+      crunch.connect(hp);
+      hp.connect(cGain);
+      cGain.connect(this.sfxBus);
+      crunch.start(t);
+      crunch.stop(t + (isFinalShatter ? 0.36 : 0.14));
     }
 
-    // Final crack extra bright sparkle
-    if (hitIndex >= totalHits) {
-      this.playSparkleSweep(0.28);
+    // 3. Crystalline glass/ice shards + ascending silver bell notes
+    const scale = [659.25, 783.99, 880, 1046.5, 1318.51];
+    const baseFreq = scale[Math.min(scale.length - 1, Math.max(0, hitIndex - 1))];
+    const shardCount = isFinalShatter ? 6 : 2;
+    for (let i = 0; i < shardCount; i++) {
+      const start = t + i * 0.028;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      const mult = i === 0 ? 1 : 1.5 + i * 0.37;
+      osc.frequency.setValueAtTime(baseFreq * mult, start);
+      gain.gain.setValueAtTime(isFinalShatter ? 0.14 : 0.18 / (i + 1), start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + (isFinalShatter ? 0.62 : 0.34));
+      osc.connect(gain);
+      gain.connect(this.sfxBus);
+      osc.start(start);
+      osc.stop(start + 0.65);
+    }
+
+    if (isFinalShatter) {
+      this.playSparkleSweep(0.45);
     }
   }
 
@@ -187,7 +184,7 @@ class HolidayAudioEngine {
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'bandpass';
     filter.Q.value = 0.9;
-    const baseFreq = 2200 + notchIndex * 700;
+    const baseFreq = 2200 + notchIndex * 720;
     filter.frequency.setValueAtTime(baseFreq, t);
     filter.frequency.exponentialRampToValueAtTime(baseFreq * 1.9, t + 0.085);
 
@@ -206,7 +203,6 @@ class HolidayAudioEngine {
     if (!this.canPlay('bigRip', 180) || !this.ctx || !this.sfxBus) return;
     const t = this.ctx.currentTime;
 
-    // 1. Long wrapping-paper rip sweep
     if (this.noiseBuffer) {
       const noise = this.ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
@@ -214,7 +210,7 @@ class HolidayAudioEngine {
       filter.type = 'bandpass';
       filter.Q.value = 0.85;
       filter.frequency.setValueAtTime(950, t);
-      filter.frequency.exponentialRampToValueAtTime(6200, t + 0.42);
+      filter.frequency.exponentialRampToValueAtTime(6400, t + 0.42);
       const gain = this.ctx.createGain();
       gain.gain.setValueAtTime(0.02, t);
       gain.gain.linearRampToValueAtTime(0.32, t + 0.06);
@@ -226,7 +222,6 @@ class HolidayAudioEngine {
       noise.stop(t + 0.48);
     }
 
-    // 2. Pop / eruption sub-thump
     const thump = this.ctx.createOscillator();
     const thumpGain = this.ctx.createGain();
     thump.type = 'triangle';
@@ -239,7 +234,6 @@ class HolidayAudioEngine {
     thump.start(t);
     thump.stop(t + 0.28);
 
-    // 3. Magic lift
     this.playSparkleSweep(0.62);
   }
 
@@ -249,10 +243,10 @@ class HolidayAudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'triangle';
-    osc.frequency.setValueAtTime(220, t);
-    osc.frequency.exponentialRampToValueAtTime(880, t + durationSec);
+    osc.frequency.setValueAtTime(260, t);
+    osc.frequency.exponentialRampToValueAtTime(1046, t + durationSec);
     gain.gain.setValueAtTime(0.001, t);
-    gain.gain.linearRampToValueAtTime(0.11, t + durationSec * 0.4);
+    gain.gain.linearRampToValueAtTime(0.11, t + durationSec * 0.38);
     gain.gain.exponentialRampToValueAtTime(0.001, t + durationSec);
     osc.connect(gain);
     gain.connect(this.sfxBus);
@@ -266,88 +260,86 @@ class HolidayAudioEngine {
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(920, t + 0.12);
-    gain.gain.setValueAtTime(0.14, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    osc.frequency.setValueAtTime(587.33, t);
+    osc.frequency.exponentialRampToValueAtTime(1174.66, t + 0.14);
+    gain.gain.setValueAtTime(0.15, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
     osc.connect(gain);
     gain.connect(this.sfxBus);
     osc.start(t);
-    osc.stop(t + 0.17);
+    osc.stop(t + 0.19);
   }
 
   public playGrandReveal(): void {
     if (!this.canPlay('reveal', 220) || !this.ctx || !this.sfxBus) return;
     const t = this.ctx.currentTime;
 
-    // Warm festive celesta / music-box Cmaj9 arpeggio
-    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
+    // Warm Polar-Express celesta + silver sleigh-bell arpeggio
+    const notes = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98];
     notes.forEach((freq, idx) => {
       if (!this.ctx || !this.sfxBus) return;
-      const start = t + idx * 0.055;
+      const start = t + idx * 0.052;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.001, start);
-      gain.gain.linearRampToValueAtTime(0.18 - idx * 0.015, start + 0.015);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 1.15);
+      gain.gain.linearRampToValueAtTime(0.18 - idx * 0.014, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 1.25);
 
       osc.connect(gain);
       gain.connect(this.sfxBus);
       osc.start(start);
-      osc.stop(start + 1.2);
+      osc.stop(start + 1.3);
 
-      // Gentle bell octave shimmer
       const shimmer = this.ctx.createOscillator();
       const sGain = this.ctx.createGain();
       shimmer.type = 'sine';
       shimmer.frequency.setValueAtTime(freq * 2, start);
-      sGain.gain.setValueAtTime(0.045, start);
-      sGain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+      sGain.gain.setValueAtTime(0.05, start);
+      sGain.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
       shimmer.connect(sGain);
       sGain.connect(this.sfxBus);
       shimmer.start(start);
-      shimmer.stop(start + 0.58);
+      shimmer.stop(start + 0.64);
     });
 
-    // Sleigh-bell high sparkle whisper
     if (this.noiseBuffer) {
       const noise = this.ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'bandpass';
-      filter.frequency.setValueAtTime(7200, t);
-      filter.Q.value = 3.2;
+      filter.frequency.setValueAtTime(7600, t);
+      filter.Q.value = 3.5;
       const nGain = this.ctx.createGain();
-      nGain.gain.setValueAtTime(0.08, t);
-      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      nGain.gain.setValueAtTime(0.09, t);
+      nGain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
       noise.connect(filter);
       filter.connect(nGain);
       nGain.connect(this.sfxBus);
       noise.start(t);
-      noise.stop(t + 0.52);
+      noise.stop(t + 0.58);
     }
   }
 
   public playConfettiPop(): void {
     if (!this.canPlay('confetti', 120) || !this.ctx || !this.sfxBus) return;
     const t = this.ctx.currentTime;
-    const notes = [587.33, 739.99, 880, 1174.66];
+    const notes = [659.25, 783.99, 1046.5, 1318.51];
     notes.forEach((freq, idx) => {
       if (!this.ctx || !this.sfxBus) return;
       const start = t + idx * 0.04;
       const osc = this.ctx.createOscillator();
       const gain = this.ctx.createGain();
-      osc.type = 'triangle';
+      osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.12, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
+      gain.gain.setValueAtTime(0.13, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.52);
       osc.connect(gain);
       gain.connect(this.sfxBus);
       osc.start(start);
-      osc.stop(start + 0.52);
+      osc.stop(start + 0.54);
     });
   }
 }

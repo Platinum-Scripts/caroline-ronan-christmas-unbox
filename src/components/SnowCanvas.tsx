@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 
 interface SnowCanvasProps {
-  /** 0..1 ambient energy boost during box hits & ripping */
+  /** 0..1 blizzard energy boost during snowball smashes & ripping */
   energy?: number;
 }
 
@@ -13,7 +13,7 @@ interface Mote {
   size: number;
   alpha: number;
   phase: number;
-  kind: 'snow' | 'gold' | 'bokeh';
+  kind: 'snow' | 'ice' | 'gold';
 }
 
 function makeGlowSprite(color: string, innerAlpha: number): HTMLCanvasElement {
@@ -44,9 +44,9 @@ export function SnowCanvas({ energy = 0 }: SnowCanvasProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const snowSprite = makeGlowSprite('rgba(240, 249, 255, ALPHA)', 0.9);
-    const goldSprite = makeGlowSprite('rgba(250, 204, 21, ALPHA)', 0.85);
-    const bokehSprite = makeGlowSprite('rgba(251, 191, 36, ALPHA)', 0.25);
+    const snowSprite = makeGlowSprite('rgba(255, 255, 255, ALPHA)', 0.95);
+    const iceSprite = makeGlowSprite('rgba(103, 232, 249, ALPHA)', 0.78);
+    const goldSprite = makeGlowSprite('rgba(254, 240, 138, ALPHA)', 0.72);
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -63,18 +63,18 @@ export function SnowCanvas({ energy = 0 }: SnowCanvasProps) {
     resize();
     window.addEventListener('resize', resize);
 
-    const count = width < 640 ? 48 : 78;
+    const count = width < 640 ? 64 : 104;
     const motes: Mote[] = [];
     for (let i = 0; i < count; i++) {
       const r = Math.random();
-      const kind: Mote['kind'] = r < 0.68 ? 'snow' : r < 0.9 ? 'gold' : 'bokeh';
+      const kind: Mote['kind'] = r < 0.74 ? 'snow' : r < 0.9 ? 'ice' : 'gold';
       motes.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * (kind === 'bokeh' ? 8 : 16),
-        vy: kind === 'gold' ? -(10 + Math.random() * 18) : 14 + Math.random() * 28,
-        size: kind === 'bokeh' ? 38 + Math.random() * 44 : kind === 'gold' ? 7 + Math.random() * 10 : 5 + Math.random() * 10,
-        alpha: kind === 'bokeh' ? 0.16 + Math.random() * 0.2 : 0.28 + Math.random() * 0.52,
+        vx: (Math.random() - 0.35) * (kind === 'snow' ? 24 : 14),
+        vy: kind === 'gold' ? -(10 + Math.random() * 14) : 22 + Math.random() * 44,
+        size: kind === 'snow' ? 6 + Math.random() * 13 : 9 + Math.random() * 14,
+        alpha: kind === 'snow' ? 0.4 + Math.random() * 0.55 : 0.3 + Math.random() * 0.45,
         phase: Math.random() * Math.PI * 2,
         kind,
       });
@@ -92,29 +92,29 @@ export function SnowCanvas({ energy = 0 }: SnowCanvasProps) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      const boost = 1 + energyRef.current * 2.1;
+      const boost = 1 + energyRef.current * 2.4;
       ctx.clearRect(0, 0, width, height);
       ctx.globalCompositeOperation = 'lighter';
 
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i];
-        m.phase += dt * (1.2 + energyRef.current * 1.4);
-        m.x += (m.vx + Math.sin(m.phase) * 12) * dt * boost;
+        m.phase += dt * (1.4 + energyRef.current * 1.6);
+        m.x += (m.vx + Math.sin(m.phase) * 16) * dt * boost;
         m.y += m.vy * dt * boost;
 
-        if (m.y > height + 60) {
-          m.y = -40;
+        if (m.y > height + 40) {
+          m.y = -30;
           m.x = Math.random() * width;
-        } else if (m.y < -60) {
-          m.y = height + 40;
+        } else if (m.y < -40) {
+          m.y = height + 30;
           m.x = Math.random() * width;
         }
-        if (m.x > width + 60) m.x = -40;
-        if (m.x < -60) m.x = width + 40;
+        if (m.x > width + 40) m.x = -30;
+        if (m.x < -40) m.x = width + 40;
 
-        const twinkle = 0.72 + 0.28 * Math.sin(m.phase * 1.7);
-        ctx.globalAlpha = Math.min(1, m.alpha * twinkle * (1 + energyRef.current * 0.35));
-        const sprite = m.kind === 'snow' ? snowSprite : m.kind === 'gold' ? goldSprite : bokehSprite;
+        const twinkle = 0.75 + 0.25 * Math.sin(m.phase * 1.9);
+        ctx.globalAlpha = Math.min(1, m.alpha * twinkle);
+        const sprite = m.kind === 'snow' ? snowSprite : m.kind === 'ice' ? iceSprite : goldSprite;
         const s = m.size * (1 + energyRef.current * 0.14);
         ctx.drawImage(sprite, m.x - s / 2, m.y - s / 2, s, s);
       }
