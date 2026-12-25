@@ -25,12 +25,15 @@ export default function App() {
 
   const fireworksRef = useRef<FireworksHandle | null>(null);
 
-  // Preload all gift & couple photos on boot so reveals appear with 0ms flash
+  // Warm up gift photos after first paint so initial load stays ultra-snappy on cellular
   useEffect(() => {
-    ['/images/caroline-ronan.jpg', ...GIFTS.map((g) => g.imagePath)].forEach((src) => {
-      const img = new Image();
-      img.src = src;
-    });
+    const timer = window.setTimeout(() => {
+      GIFTS.forEach((g) => {
+        const img = new Image();
+        img.src = g.imagePath;
+      });
+    }, 550);
+    return () => window.clearTimeout(timer);
   }, []);
 
   // Always reset scroll to top when switching screens on mobile
@@ -120,6 +123,7 @@ export default function App() {
 
         {view.kind === 'unwrap' && activeGift && (
           <UnwrapStage
+            key={activeGift.id}
             gift={activeGift}
             alreadyOpened={openedIds.includes(activeGift.id)}
             hasAnotherUnopened={Boolean(nextUnopenedGift)}
